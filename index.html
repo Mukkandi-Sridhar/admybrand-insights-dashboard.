@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AdMyBrand – Pro Analytics Dashboard</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <meta name="theme-color" content="#181d24">
+  <link href="https://fonts.googleapis.com/css?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --primary: #308cfc;
+      --accent: #34ffb6;
+      --danger: #fe5b95;
+      --warning: #ffc94f;
+      --surface: #141922;
+      --panel: #1a1f29;
+      --card: #19202e;
+      --white: #f3f8ff;
+      --gray: #aebed9;
+      --glow: 0 0 16px #308cfc99, 0 0 44px #34ffb670;
+      --glow2: 0 0 6px #34ffb6aa,0 0 22px #508fff50;
+      --radius-lg: 19px;
+      --radius: 11px;
+      --transition: .2s cubic-bezier(.55,.11,.55,.95);
+    }
+    body,html {
+      font-family: 'Inter', Arial, sans-serif;
+      margin:0;padding:0;background:linear-gradient(135deg,#161b25,#24365c 120%);
+      color: var(--white); min-height:100vh; transition: background .4s;
+      font-size: 17.2px;
+    }
+    header {
+      position: sticky; top:0; left:0; z-index: 50;
+      background: var(--panel); box-shadow: 0 3px 22px #34ffb627;
+      padding: 1.1em 2vw 1em 2vw; display:flex;align-items:center;justify-content:space-between;
+    }
+    .logo {font-weight:700;font-size:1.38em;color:var(--accent);letter-spacing:.02em;}
+    .logo span {color:var(--gray);font-weight:400;margin-left:.7em;}
+    nav {display:flex;align-items:center;gap:1.19em;}
+    nav button {
+      background: none; color: var(--gray); border: none; font-size: 1.3em;
+      cursor: pointer; border-radius:8px;padding:.17em .7em;transition:color .13s,background .1s;
+    }
+    nav button.active,nav button:active { background: #308cfc17; }
+    nav button:hover { color: var(--accent);}
+    .theme-select { 
+      background:var(--surface); color:var(--accent);
+      border:none; border-radius: 6px; font-size:1em; padding:.19em 1.1em;
+      outline:none; margin-left: .6em; 
+    }
+    main {padding:2em 1em 0 1.2em;}
+    .kpis {display:flex; gap:1.5em;flex-wrap:wrap; margin-bottom:2em;}
+    .kpi {
+      background: var(--card);
+      border-radius: var(--radius-lg); padding: 1.4em 1.2em 1.1em 1.54em;
+      min-width: 167px; position: relative; box-shadow: var(--glow2);
+      transition: box-shadow .18s, border .17s; border: 2.5px solid transparent;
+      cursor: pointer; margin-bottom: .7em;
+    }
+    .kpi:hover { box-shadow: 0 0 0 4px #34ffb633,var(--glow);}
+    .kpi h3 {font-size:1em; color: var(--gray);}
+    .kpi span {font-size:1.50em; font-weight:700; color:var(--accent);}
+    .kpi .change.up {color: var(--accent);}
+    .kpi .change.down {color: var(--danger);}
+    .charts { display: flex; flex-wrap: wrap; gap: 1.3em; margin-bottom: 2.2em;}
+    .chart-container {
+      flex:1 1 260px; min-width: 220px; max-width:320px;
+      background: var(--card); border-radius:var(--radius-lg); box-shadow: var(--glow);
+      padding:1.10em .8em 1.26em 1.0em; margin-bottom:1.25em; display:flex;flex-direction:column;align-items:stretch;
+    }
+    .chart-container h4 {
+      margin:0 0 .7em 0; font-size:1.11em; color:var(--gray); font-weight:600;
+    }
+    .campaigns, .ai-recommendations {
+      background: var(--card);
+      border-radius: var(--radius-lg);
+      box-shadow:var(--glow2);
+      padding: 1.19em 1em 1.68em 1.25em;
+      margin-bottom:1.8em;
+      transition: box-shadow .16s;
+    }
+    .campaigns h2, .ai-recommendations h2 {
+      font-size:1.13em;margin-bottom:.95em;color:var(--accent);font-weight:800;
+    }
+    .campaign-actions {
+      display:flex;gap:0.9em;margin-bottom:1.07em;flex-wrap:wrap;
+    }
+    .campaign-actions button {
+      font-size:.97em;background:var(--primary);color:#fff;
+      border:none;outline:none;border-radius:6px;padding:.42em 1.13em;
+      cursor:pointer; box-shadow: 0 1px 3px #3fb0fd23; transition: background .13s;
+    }
+    .campaign-actions button:hover {background: #2180e1;}
+    table {width:100%; border-collapse:collapse; background:inherit;}
+    th, td {
+      padding: .73em .21em; text-align:left; border-bottom:1.3px solid #232a36;
+      font-size: 1.01em;
+    }
+    th { color: var(--gray); font-weight: 700;}
+    .badge {display:inline-block;font-size:.9em;padding:.16em .7em; border-radius:12px; font-weight:600;}
+    .badge.active {background: var(--accent);color:#161b1b;}
+    .badge.paused {background: var(--warning);color:#4b3711;}
+    .badge.completed {background: var(--danger);color:#fff;}
+    .ai-recommendations ul { list-style:none; padding:0; margin:0;}
+    .ai-recommendations li {padding:.63em 0; font-size: 1.07em;}
+    .high-priority { color:var(--danger);}
+    .medium-priority { color:var(--warning);}
+    .low-priority { color:var(--gray);}
+    .fab-group {
+      display:none;
+      position:fixed;bottom:1.8em;right:1.35em;z-index:9901;flex-direction:column;
+      gap:1.05em;
+    }
+    .fab {
+      background:linear-gradient(135deg,#1a73e8,#34ffb6);
+      border:none; box-shadow:0 2px 16px #3bd4b9c4;
+      border-radius:50%;width:3em;height:3em;display:flex;align-items:center;justify-content:center;
+      font-size:1.4em;color:#fff;cursor:pointer;outline:none;transition:box-shadow .17s;
+    }
+    .fab:active {box-shadow: 0 1px 8px #308cfc;}
+    .snackbar {
+      position:fixed;bottom:3.2em;left:50%;transform:translateX(-50%);
+      background:#23253a;color:#34ffb6;padding:1.09em 1.8em;border-radius:10px;
+      opacity:0;pointer-events:none;z-index:20088;
+      box-shadow:0 4px 15px #26ffb948;
+      transition:opacity .26s;
+      font-size:1.1em;
+    }
+    .snackbar.show { opacity:1; pointer-events:all; animation:fadeIn2 .9s;}
+    @keyframes fadeIn2 { from { opacity:0; bottom:1.8em;} to { opacity:1; bottom:3.2em;} }
+    /* Responsive */
+    @media (max-width: 1023px) {
+      main {padding:.9em .2em 0;}
+      .kpis {flex-direction:column;}
+      .charts {flex-direction:column;}
+      .fab-group {display:flex;}
+      nav {display:none;}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">AdMyBrand <span>Enterprise</span></div>
+    <nav>
+      <button id="refreshBtn" title="Refresh">&#x21bb;</button>
+      <button id="fullscreenBtn" title="Fullscreen">&#9974;</button>
+      <button id="themeToggle" title="Toggle Theme">&#9728;</button>
+      <select id="themeChooser" class="theme-select" title="Theme Mode">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+        <option value="auto">Auto</option>
+      </select>
+      <button id="exportBtn" title="Export CSV">&#128190;</button>
+      <button id="shareBtn" title="Share">&#128257;</button>
+    </nav>
+  </header>
+  <main id="mainPanel">
+    <section class="kpis" id="kpiSection"></section>
+    <section class="charts">
+      <div class="chart-container"><h4>Revenue vs Target</h4><canvas id="revenueChart"></canvas></div>
+      <div class="chart-container"><h4>Traffic Sources</h4><canvas id="trafficChart"></canvas></div>
+      <div class="chart-container"><h4>Conversion Breakdown</h4><canvas id="conversionChart"></canvas></div>
+    </section>
+    <section class="campaigns">
+      <h2>Campaign Performance</h2>
+      <div class="campaign-actions">
+        <button onclick="showSnackbar('Coming Soon')">+ New Campaign</button>
+        <button onclick="showSnackbar('Import via CSV coming soon!')">Import CSV</button>
+        <button onclick="showSnackbar('Set campaign goals coming soon!')">Set Goals</button>
+        <button onclick="autoOptimize()">🪄 Auto-optimize</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="campaignTable">
+          <thead>
+            <tr>
+              <th>Campaign</th>
+              <th>Status</th>
+              <th>Channel</th>
+              <th>Spend</th>
+              <th>Conversions</th>
+              <th>CPA</th>
+              <th>ROI</th>
+            </tr>
+          </thead>
+          <tbody><!-- Populated --></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="ai-recommendations"><h2>AI Recommendations</h2><ul id="aiList"></ul></section>
+  </main>
+  <!-- Floating action tools on mobile -->
+  <div class="fab-group">
+    <button class="fab" id="fabRefresh" title="Refresh">&#x21bb;</button>
+    <button class="fab" id="fabTheme" title="Theme">&#9728;</button>
+    <button class="fab" id="fabFullscreen" title="Fullscreen">&#9974;</button>
+  </div>
+  <footer>
+    <small>Powered by AdMyBrand Intelligence Engine™ — Last updated: <span id="lastUpdated"></span></small>
+  </footer>
+  <div id="snackbar" class="snackbar"></div>
+<script>
+const kpiData = [
+  { title:'Total Revenue',value:152420,change:'+12.5% vs last month',up:true },
+  { title:'Active Users',value:8943,change:'+8.2%',up:true },
+  { title:'Conversions',value:1247,change:'+4.1%',up:true },
+  { title:'Growth Rate',value:'12.5%',change:'+2.3%',up:true }
+];
+let campaignStats = [
+  { name:'Brand Awareness Drive',status:'Active',channel:'Facebook Ads',spend:8930,conversions:156,cpa:57.24,roi:2.8 },
+  { name:'Content Marketing',status:'Active',channel:'Organic Search',spend:4560,conversions:203,cpa:22.46,roi:4.8 },
+  { name:'Email Nurture',status:'Completed',channel:'Email Marketing',spend:2340,conversions:145,cpa:16.14,roi:5.2 },
+  { name:'Influencer Collab',status:'Active',channel:'Instagram',spend:9870,conversions:176,cpa:56.08,roi:2.9 },
+  { name:'Product Launch',status:'Paused',channel:'LinkedIn Ads',spend:12650,conversions:89,cpa:142.13,roi:1.9 },
+  { name:'Retargeting Campaign',status:'Active',channel:'Google Ads',spend:6780,conversions:198,cpa:34.24,roi:4.1 },
+  { name:'Summer Sale Campaign',status:'Active',channel:'Google Ads',spend:15420,conversions:247,cpa:62.43,roi:3.2 },
+  { name:'Video Marketing',status:'Active',channel:'YouTube Ads',spend:18900,conversions:312,cpa:60.58,roi:3.5 }
+];
+let revenueChart,trafficChart,conversionChart;
+
+// Rendering UI
+function renderKpis() {
+  const ks=document.getElementById('kpiSection');
+  ks.innerHTML='';
+  kpiData.forEach(kpi=>{
+    ks.innerHTML+=`
+      <div class="kpi">
+        <h3>${kpi.title}</h3>
+        <span>${kpi.title.includes('Revenue')?'$'+toComma(kpi.value):toComma(kpi.value)}</span>
+        <p class="change ${kpi.up?'up':'down'}">${kpi.change}</p>
+      </div>`;
+  });
+}
+function renderCampaigns() {
+  const tb=document.querySelector('#campaignTable tbody');
+  tb.innerHTML='';
+  campaignStats.forEach(row=>{
+    tb.innerHTML+=`
+      <tr>
+        <td>${row.name}</td>
+        <td><span class="badge ${row.status.toLowerCase()}">${row.status}</span></td>
+        <td>${row.channel}</td>
+        <td>$${toComma(row.spend)}</td>
+        <td>${toComma(row.conversions)}</td>
+        <td>$${row.cpa.toFixed(2)}</td>
+        <td>${row.roi.toFixed(1)}x</td>
+      </tr>`;
+  });
+}
+function renderAIRecs() {
+  let recs=[];
+  let best=campaignStats.filter(c=>c.status==='Active').reduce((p,c)=>c.roi>p.roi?c:p,campaignStats[0]);
+  recs.push(`<li class="high-priority"><span>🔺 High Priority: </span>Increase budget for <b>${best.name}</b> (Lowest CPA or highest ROI)</li>`);
+  let highCpa=campaignStats.reduce((p,c)=>c.cpa>p.cpa?c:p,campaignStats[0]);
+  recs.push(`<li class="medium-priority"><span>🔸 Medium Priority: </span>Optimize targeting for <b>${highCpa.name}</b> (High CPA)</li>`);
+  let email=campaignStats.find(c=>c.channel.includes('Email'))||{name:'Email Marketing'};
+  recs.push(`<li class="low-priority"><span>🔹 Low Priority: </span>Scale <b>${email.name}</b> or Organic Channels</li>`);
+  document.getElementById('aiList').innerHTML=recs.join('');
+}
+function renderAll() {
+  renderKpis();
+  renderCampaigns();
+  renderAIRecs();
+  document.getElementById('lastUpdated').textContent=new Date().toLocaleString();
+}
+function initCharts() {
+  // Revenue
+  let ctx1=document.getElementById('revenueChart').getContext('2d');
+  if(revenueChart)revenueChart.destroy();
+  revenueChart=new Chart(ctx1,{
+    type:'bar',
+    data:{
+      labels:['W1','W2','W3','W4','W5','W6','W7','W8'],
+      datasets:[{
+        label:'Revenue',
+        data:[14000,17000,24000,25000,20000,26000,28500,34000],
+        backgroundColor:getComputedStyle(document.body).getPropertyValue('--primary')
+      }]
+    },options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:8000}}}}
+  });
+  // Traffic sources
+  let ctx2=document.getElementById('trafficChart').getContext('2d');
+  if(trafficChart)trafficChart.destroy();
+  trafficChart=new Chart(ctx2,{
+    type:'doughnut',
+    data:{
+      labels:['Organic Search','Paid Search','Social Media','Email','Direct'],
+      datasets:[{
+        data:[3245,2156,1876,750,600],
+        backgroundColor:[
+          getComputedStyle(document.body).getPropertyValue('--primary'),
+          getComputedStyle(document.body).getPropertyValue('--accent'),
+          getComputedStyle(document.body).getPropertyValue('--warning'),
+          getComputedStyle(document.body).getPropertyValue('--danger'),
+          '#b2bec3'
+        ]
+      }]
+    },options:{plugins:{legend:{display:true,position:'right'}}}
+  });
+  // Conversion breakdown
+  let ctx3=document.getElementById('conversionChart').getContext('2d');
+  if(conversionChart)conversionChart.destroy();
+  conversionChart=new Chart(ctx3,{
+    type:'pie',
+    data:{
+      labels:['Email Signup','Purchase','Demo Request','Newsletter'],
+      datasets:[{
+        data:[45,25,20,10],
+        backgroundColor:[
+          getComputedStyle(document.body).getPropertyValue('--accent'),
+          getComputedStyle(document.body).getPropertyValue('--primary'),
+          getComputedStyle(document.body).getPropertyValue('--warning'),
+          getComputedStyle(document.body).getPropertyValue('--danger')
+        ]
+      }]
+    },
+    options:{plugins:{legend:{display:true,position:'right'}}}
+  });
+}
+// Handy
+function toComma(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function showSnackbar(text,isError=false,ms=1700) {
+  const el=document.getElementById('snackbar');
+  el.textContent=text;
+  el.style.background=isError?'#fe5b95':'#23253a';
+  el.className='snackbar show';
+  setTimeout(()=>el.classList.remove('show'),ms||1500);
+}
+
+// CSV export
+document.getElementById('exportBtn').onclick=function(){
+  const rows=[...document.querySelectorAll('#campaignTable tr')].map(tr=>
+    [...tr.children].map(td=>td.textContent.replace(/\$/g,'')).join(','));
+  const csv=rows.join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='campaign_performance.csv';a.click();
+  showSnackbar('Exported as CSV!');
+};
+// Share
+document.getElementById('shareBtn').onclick=function(){
+  if(navigator.share){
+    navigator.share({title:"AdMyBrand Premium Analytics",url:location.href})
+      .then(()=>showSnackbar('Dashboard Shared!')).catch(()=>showSnackbar('Share cancelled.',true));
+  } else {
+    showSnackbar('Use browser Share/Copy URL!',false,2800);
+  }
+};
+
+// Dark/Light/Auto theme
+const themeChooser = document.getElementById('themeChooser');
+function setTheme(mode,init) {
+  if(mode === 'auto'){
+    let prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.body.classList.toggle('dark', prefersDark);
+  } else {
+    document.body.classList.toggle('dark', mode==='dark');
+  }
+  localStorage.setItem('admb_theme',mode);
+  setTimeout(initCharts,130);
+  themeChooser.value=mode;
+}
+themeChooser.onchange=function(){ setTheme(this.value);}
+document.getElementById('themeToggle').onclick=function(){
+  let current=themeChooser.value;
+  setTheme(current==='dark'?'light':'dark');
+};
+window.addEventListener('DOMContentLoaded',()=>{
+  // Theme init
+  let saved = localStorage.getItem('admb_theme');
+  setTheme(saved||'dark',true);
+  // Render, charts
+  renderAll();
+  initCharts();
+  setInterval(()=>document.getElementById('lastUpdated').textContent=new Date().toLocaleString(),110000);
+  // FABs for mobile
+  document.getElementById('fabRefresh').onclick=()=>document.getElementById('refreshBtn').click();
+  document.getElementById('fabTheme').onclick=()=>document.getElementById('themeToggle').click();
+  document.getElementById('fabFullscreen').onclick=()=>toggleFullscreen();
+});
+
+// Refresh / demo scramble
+document.getElementById('refreshBtn').onclick=function(){
+  kpiData.forEach(k=>{
+    let randPct=Math.round((Math.random()*5+1)*100)/100,sign=Math.random()>0.33?1:-1,
+        diff=Math.round((typeof k.value==='number'?k.value*randPct/100:randPct));
+    if(typeof k.value==='number'){
+      k.value=Math.max(1,k.value+sign*diff);
+      k.change=`${sign===1?'+':'-'}${randPct}% vs last month`;
+      k.up=sign===1;
+    } else {
+      k.change=`${sign===1?'+':'-'}${randPct}%`;k.up=sign===1;
+    }
+  });
+  campaignStats.forEach(c=>{
+    let vary=(Math.random()-.5)*.055;
+    c.spend=Math.round(c.spend*(1+vary));
+    c.conversions=Math.round(c.conversions*(1+vary));
+    c.cpa=+(c.spend/c.conversions).toFixed(2);
+    c.roi=+(c.roi*(1+vary/2)).toFixed(1);
+    if(Math.random()<0.13)c.status=(c.status==='Paused')?'Active':(c.status==='Active'&&Math.random()>0.5)?'Completed':'Paused';
+  });
+  renderAll();setTimeout(initCharts,140);showSnackbar('Dashboard refreshed!');
+};
+// Auto-optimize
+function autoOptimize() {
+  let maxC=campaignStats.reduce((max,c)=>c.cpa>max.cpa?c:max,campaignStats[0]);
+  maxC.status='Paused';
+  let minC=campaignStats.reduce((min,c)=>c.cpa<min.cpa?c:min,campaignStats[0]);
+  minC.status='Active';
+  campaignStats.forEach((c)=>{if(Math.random()>0.7){c.cpa=Math.max(10,c.cpa-7);}});
+  renderAll();showSnackbar('Auto-optimized!');setTimeout(initCharts,110);
+}
+// Fullscreen
+document.getElementById('fullscreenBtn').onclick=toggleFullscreen;
+function toggleFullscreen(){
+  let panel=document.getElementById('mainPanel');
+  if(panel.classList.contains('fullscreen')){
+    panel.classList.remove('fullscreen');
+    document.exitFullscreen?.();
+    showSnackbar('Exit fullscreen');
+  }else{
+    panel.classList.add('fullscreen');
+    panel.requestFullscreen?.();
+    showSnackbar('Fullscreen!');
+  }
+}
+</script>
+</body>
+</html>
